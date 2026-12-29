@@ -1,6 +1,6 @@
 # 玉米叶病害检测 · corn_leave_detect
 
-本分支的独立项目位于 [corn_leaf](corn_leaf/README.md)。XIAO 负责视频回传和 D0 输出，Windows 或 macOS 上的 PC 负责识别和网页设置。当前处于可行性验证阶段。可下载并用浏览器打开 [D0 保持时间模拟页](corn_leaf/timing.html)。
+本分支的独立项目位于 [corn_leaf](corn_leaf/README.md)。XIAO 负责视频回传和 D0 输出，PC 负责本地识别和网页设置。使用 [CornCamera 固件](corn_leaf/firmware/CornCamera/CornCamera.ino)，PC 启动入口为 [Windows](corn_leaf/start.cmd) 和 [macOS](corn_leaf/start.command)。首次运行需要训练后的模型，详见[安装与验证说明](corn_leaf/README.md)。
 
 ---
 

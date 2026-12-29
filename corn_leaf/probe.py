@@ -63,24 +63,41 @@ def source(camera, count):
             thread.join()
 
 
-def read_frame(stream):
+def packet(stream):
     if stream.readline(128) != b"\r\n" or stream.readline(128) != b"--frame\r\n":
         raise ValueError("Missing XIAO frame boundary")
     if stream.readline(128).lower() != b"content-type: image/jpeg\r\n":
         raise ValueError("Expected JPEG")
     field, _, value = stream.readline(128).partition(b":")
-    if field.lower() != b"content-length" or stream.readline(128) != b"\r\n":
+    if field.lower() != b"content-length":
         raise ValueError("Invalid frame header")
     size = int(value)
+    headers = {}
+    for _ in range(5):
+        line = stream.readline(128)
+        if line == b"\r\n":
+            break
+        name, _, value = line.partition(b":")
+        headers[name.lower()] = int(value)
+    else:
+        raise ValueError("Invalid MJPEG headers")
     if not 0 < size <= 2_000_000:
         raise ValueError("Invalid frame length")
     data = stream.read(size)
     if len(data) != size or not data.endswith(b"\xff\xd9"):
         raise ValueError("Incomplete JPEG")
+    return headers.get(b"x-session"), headers.get(b"x-frame"), data
+
+
+def decode(data):
     frame = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
     if frame is None or frame.shape != (480, 640, 3):
         raise ValueError("Expected a 640x480 JPEG")
     return frame
+
+
+def read_frame(stream):
+    return decode(packet(stream)[2])
 
 
 def receive(host, port, count):

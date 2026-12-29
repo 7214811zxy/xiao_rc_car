@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>玉米叶病害检测</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:system-ui,"Microsoft YaHei",sans-serif;color:#18362d;background:#f2f5f1;--green:#146648;--muted:#59736a}
+body{margin:0}header{background:#113f33;color:white;padding:20px 0}
+.wrap{width:min(1150px,94%);margin:auto}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1,h2,p{margin:0}h1{font-size:21px;letter-spacing:1px}h2{font-size:17px}
+header svg{color:#c9eb86}header span{font-size:13px;color:#dbf1e6}
+main.wrap{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(326px,1fr);gap:22px;padding:30px 0;align-items:start}
+article{background:white;border:1px solid #dce6df;border-radius:16px;overflow:hidden;box-shadow:0 6px 20px #223c3010}
+.pad{padding:20px 22px}
+.stage{position:relative;aspect-ratio:4 / 3;background:#10251f}
+canvas{width:100%;display:block}
+#waiting{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:10px;text-align:center;padding:12px;background:#122d25;color:white}
+#waiting[hidden]{display:none}
+#waiting small{color:#bfdbcc}
+small,footer,.muted{font-size:13px;color:var(--muted);line-height:1.7}
+.pill{display:inline-flex;align-items:center;gap:7px;background:#edf1ee;border-radius:24px;color:#53665e;padding:5px 11px;font-size:13px;font-weight:600}
+.pill:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.ok{background:#e1f6e8;color:#106546}.alert{background:#fff0d6;color:#98520c}
+aside{display:grid;gap:18px}
+.result{font-size:23px;margin:16px 0 2px;line-height:1.4}
+.extra{font-size:14px;margin-top:9px}
+.field{margin:18px 0 6px;font-size:15px}
+input,button{font:inherit;color:inherit}
+input[type=number]{width:85px;padding:7px 5px 7px 11px;border:1px solid #bbcfc3;border-radius:8px;font-weight:600}
+input[type=range]{width:100%;margin:9px 0 0;accent-color:var(--green)}
+button{border-radius:9px;padding:10px 12px;cursor:pointer;background:white;border:1px solid #c9d8ce;font-weight:600;font-size:14px}
+button:disabled{cursor:default;opacity:.5}
+button:hover:enabled{box-shadow:inset 0 0 0 1px #469574}
+#apply{width:100%;margin-top:15px;background:var(--green);color:white}
+#enable{flex:1}
+#enable[aria-pressed=true]{border-color:#b16825;background:#fff0d6;color:#84460c}
+hr{border:0;border-top:1px solid #e2e9e2;margin:20px 0}
+.actions{margin:12px 0}
+output,b{font-variant-numeric:tabular-nums}
+#notice{color:#99500c;line-height:1.6;font-size:14px}
+#notice:not(:empty){margin-top:14px}
+.stats{flex-wrap:wrap;justify-content:start;gap:24px;font-size:14px;font-variant-numeric:tabular-nums}
+@media(max-width:850px){main.wrap{grid-template-columns:1fr;max-width:680px}.pad{padding:17px}.stats{gap:12px}header span{display:none}}
+</style>
+<header><div class="wrap row">
+  <div class="row">
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M6 25C1 12 16 5 28 4Q29 28 9 26M4 29 22 10M12 21l-1-7m5 3 7 1"/>
+    </svg>
+    <h1>玉米叶病害检测</h1>
+  </div>
+  <span>XIAO ESP32-S3 Sense　 /　 YOLOv8n</span>
+</div></header>
+<main class="wrap">
+  <article>
+    <div class="row pad"><h2 id="source">实时画面</h2><span class="pill" id="connection">连接中</span></div>
+    <div class="stage">
+      <canvas id="view" width="640" height="480"></canvas>
+      <div id="waiting"><b id="reason">正在连接…</b><small>请连接 XIAO-Camera 热点，保持相机供电</small></div>
+    </div>
+    <div class="row pad stats"><b>640 × 480</b><span id="speed">推理 — FPS</span><span id="latency">计算 — ms</span><span id="seq">帧 —</span></div>
+  </article>
+  <aside>
+    <article class="pad">
+      <div class="row"><h2>当前检测</h2><span id="count" class="pill">等待画面</span></div>
+      <h2 class="result" id="primary">暂无结果</h2>
+      <div id="details" class="muted">未检出不代表叶片健康</div>
+    </article>
+    <article class="pad">
+      <div class="row"><h2>D0 信号输出</h2><span id="pin" class="pill">未启用</span></div>
+      <div class="row actions">
+        <button id="enable" aria-pressed="false" disabled>启用自动输出</button>
+        <button id="reset" disabled>复位并停用</button>
+      </div>
+      <small id="hint">检出任一病害时拉高 GPIO1。仅健康或未检出时不续时。</small>
+      <hr>
+      <form id="form">
+        <div class="row field">
+          <label for="hold">高电平保持时间</label>
+          <div><input type="number" min="0.1" max="60" step="0.1" id="hold" required> 秒</div>
+        </div>
+        <small>0.1～60 秒，从最后一次有效检出开始计时。</small>
+        <div class="row field"><label for="threshold">置信度阈值</label><output id="pct"></output></div>
+        <input id="threshold" type="range" min="10" max="95" step="1">
+        <button id="apply" disabled>保存设置</button>
+      </form>
+      <p id="notice" role="status"></p>
+    </article>
+    <footer>图像仅在本机处理。启用前请确认 D0 所接设备允许触发。页面停止刷新后自动停用续时。</footer>
+  </aside>
+</main>
+<script>
+const $=id=>document.getElementById(id), ctx=$('view').getContext('2d');
+let initialized=false, enabled=false, message='', until=0;
+const headers={'X-Corn-App':'1'};
+function say(text){message=text;until=Date.now()+3500;$('notice').textContent=text}
+function pill(id,text,style=''){$(id).textContent=text;$(id).className='pill '+style}
+function draw(img,s){
+  ctx.drawImage(img,0,0);ctx.font='bold 15px system-ui';ctx.lineWidth=3;
+  for(const d of s.boxes){
+    const [x,y,w,h]=d.box, label=s.names[d.cls]+' '+Math.round(d.score*100)+'%';
+    ctx.strokeStyle=ctx.fillStyle=d.cls===3?'#80f3ae':'#ffc754';
+    ctx.strokeRect(x+1.5,y+1.5,Math.max(1,w-3),Math.max(1,h-3));
+    const tw=ctx.measureText(label).width+16, l=Math.min(x,640-tw), t=Math.min(453,y>=27?y-27:y);
+    ctx.fillRect(l,t,tw,27);ctx.fillStyle='#10251f';ctx.fillText(label,l+8,t+19);
+  }
+}
+function show(s){
+  if(!initialized&&s.hold){
+    $('hold').value=(s.hold/1000).toFixed(1);$('threshold').value=s.threshold;
+    $('pct').textContent=s.threshold+'%';initialized=true;$('apply').disabled=false;
+  }
+  const live=!s.error, boxes=s.boxes||[], sick=boxes.filter(d=>d.cls!==3);
+  enabled=!!s.enabled;
+  $('source').textContent=s.demo?'数据集预览':'实时画面';
+  $('waiting').hidden=live;
+  $('reason').textContent=s.error||'';
+  pill('connection',live?(s.demo?'离线样本':'已连接'):'未连接',live?'ok':'');
+  $('speed').textContent='推理 '+(s.fps||'—')+' FPS';
+  $('latency').textContent='计算 '+(s.ms||'—')+' ms';
+  $('seq').textContent='帧 '+(s.seq||'—');
+  pill('count',live?boxes.length+' 个目标':'等待画面',sick.length?'alert':boxes.length?'ok':'');
+  const first=sick[0]||boxes[0];
+  $('primary').textContent=first?s.names[first.cls]:live?'未检出目标':'暂无结果';
+  $('details').textContent=first?'置信度 '+(first.score*100).toFixed(1)+'%'+
+    [...new Set(boxes.map(b=>b.cls))].filter(c=>c!==first.cls).map(c=>' · '+s.names[c]).join(''):'未检出不代表叶片健康';
+  $('enable').disabled=$('reset').disabled=!!s.demo||!live;
+  $('enable').textContent=enabled?'停用自动输出':'启用自动输出';
+  $('enable').setAttribute('aria-pressed',String(enabled));
+  pill('pin',s.demo?'模拟锁定':!live?'状态未知':s.remaining?'预计剩余 '+(s.remaining/1000).toFixed(1)+' 秒':enabled?'已启用':'未启用',s.remaining?'alert':enabled?'ok':'');
+  if(s.demo)$('hint').textContent='离线模式只使用本地样本，不会触发引脚。';
+  $('notice').textContent=s.warning||(Date.now()<until?message:'');
+}
+async function poll(){
+  if(document.hidden){setTimeout(poll,300);return}
+  try{
+    const r=await fetch('/api/frame',{headers,signal:AbortSignal.timeout(2000)});
+    const s=JSON.parse(r.headers.get('X-Status'));
+    if(!s.error){const img=await createImageBitmap(await r.blob()); draw(img,s);img.close()}
+    show(s);
+  }catch{show({error:'本地检测服务不可用'})}
+  setTimeout(poll,55);
+}
+async function send(body,text){
+  try{
+    const r=await fetch('/api/settings',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok)throw Error();say(text);
+  }catch{say('操作未确认，请检查连接或参数。')}
+}
+$('threshold').oninput=()=>{$('pct').textContent=$('threshold').value+'%'};
+$('form').onsubmit=e=>{e.preventDefault();send({hold:Math.round($('hold').valueAsNumber*1000),threshold:+$('threshold').value},'已保存，下次检测生效')};
+$('enable').onclick=()=>send({enable:!enabled},enabled?'已停止续时':'自动输出已启用');
+$('reset').onclick=()=>send({reset:true},'D0 已复位，自动输出已停用');
+poll();
+</script>
+</html>

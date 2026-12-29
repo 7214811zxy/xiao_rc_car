@@ -1,77 +1,77 @@
-# 玉米叶病害检测 · 可行性与首版范围
+# 玉米叶病害检测
 
-**结论**　可进入原型阶段。XIAO ESP32-S3 Sense 负责发送视频和控制一路数字输出，Windows 或 macOS 上的 PC 在本地识别。已跑通 Windows 模拟视频接收、六类模型结构测速和网页计时模拟。实际检出效果、Mac 性能、无线延迟和 D0 波形仍需实测。本轮未训练模型，未修改或烧录固件。
+XIAO ESP32-S3 Sense 建立热点、发送 VGA 视频并控制 D0。PC 上的 Python 服务使用 OpenCV DNN 和已训练的 YOLOv8n ONNX 模型，浏览器仅访问本机。运行推理无需 CUDA 或外网。没有其他硬件控制依赖。
 
-直接用浏览器打开 [D0 时序模拟](timing.html)，把保持时间设为 2 秒，点“连续检出”，再点“停止检出”。观察最后一次检出后的倒计时。此页不联网，不操作引脚。
+## 运行 PC 端
 
-## 工作流程
+**已配置的 Windows 电脑**　连接 `XIAO-Camera`，打开 [本地检测页](http://127.0.0.1:8765/)。服务未启动时双击 [start.cmd](start.cmd)，或在本目录运行 `conda run --no-capture-output -n corn-leaf python app.py`。关闭手动启动的终端或按 Ctrl+C 可以停止服务。
 
-1. **XIAO 发视频。** 独立固件沿用 [wifiCameraWeb](../wifiCameraWeb/wifiCameraWeb.ino) 的 SoftAP、信道 6、VGA 640×480、JPEG 质量参数 30、双缓冲、取最新帧和 25 FPS 上限。PC 直接连热点，单路读取 `http://192.168.4.1:81/stream`。新固件拟在连接视频时直接开流，不提供板上网页、LED 控制或模型推理。
-2. **PC 检测。** 本地 Python 进程解码视频，保留最新帧。按比例补边至 640×640，用 OpenCV DNN 执行六类 YOLOv8n ONNX，去除重复框并映射回原图。视频接收与推理解耦，检测框只叠在对应画面。首次安装和准备权重后，现场可断外网运行。
-3. **PC 提供网页。** 仅监听 `127.0.0.1`。网页展示实时画面、病害框、类别、置信度、连接状态、最近一次触发与板端应答，提供保持时间和复位控件。拟将设置保存在 PC 本地。PC 进程负责向板端发送结果，浏览器不直连板端。丢帧、无模型或断线时显示原因，不用旧帧重复触发。
-4. **XIAO 控制 D0。** 任一疾病框通过阈值即触发。同帧多个框只发一次，有健康框共存仍触发。仅健康、无目标、低置信度均不续时。无目标不能判定为健康。输出暂定 D0 / GPIO1、3.3 V 逻辑信号，未占用[摄像头引脚](../wifiCameraWeb/CameraPins.h)。引脚对应关系见 [Seeed 引脚表](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/)。外部负载及驱动电路不在本阶段范围内。
+**换电脑**　将 `local/CornLeaf-PC.zip` 复制到目标机，完整解压。安装 64 位 Python 3.11 或 3.12，第一次启动时保留互联网连接以安装依赖。Windows 双击 `start.cmd`，macOS 13+ 在解压后的 CornLeaf 文件夹打开终端，运行 `sh start.command`。后续使用相同命令。Mac 的 Intel 和 Apple Silicon 版本已验证 Python 3.11 依赖可解析，尚未在 Mac 真机运行。
 
-## Web 设置与引脚协议草案
+**源码运行**　模型、训练结果、设置和数据都位于 Git 忽略的 `local/`。仅克隆源码时，请从 PC 包复制 `local/corn.onnx` 与 `local/corn.json`，或按下文重新训练。模型与阈值配置使用 SHA-256 配对。便携包只含 PC 端文件及推理模型，不含照片、热点密码、固件或训练工具。
 
-| 项目 | 拟定行为 |
-| --- | --- |
-| 保持时间 | 默认 1.0 秒，范围 0.1～60.0 秒，步进 0.1 秒。修改后从下一次有效检出开始生效 |
-| 触发 | PC 对端口 80 发送 `POST /api/output`，携带当前视频会话标识、递增帧号和 `hold_ms`。XIAO 收到有效结果立即拉高并从本次重新计时 |
-| 约束 | 只接受当前会话的新鲜帧。拟在 MJPEG 分段头中增加会话标识和帧号，保持 JPEG 内容不变。拒绝过期、重复、乱序及越界请求，不延长输出。应答回显帧号、逻辑电平和剩余时间 |
-| 到期 | XIAO 本机非阻塞计时，按无符号时间差处理计数回绕。视频发送阻塞、断网、PC 异常退出都不影响到期拉低。上电初始化为低，复位命令立即拉低并使旧请求失效 |
+1. 接通已烧录的 XIAO，PC 连接 `XIAO-Camera` 并保留无互联网连接。热点密码沿用本机相机配置。只允许一台设备加入，不要另开视频流。
+2. 打开网页，确认显示“已连接”、帧号更新。让叶片占画面较大区域，尽量避免强反光。画面中的框随对应帧一起显示，页面标明置信度和计算时间。
+3. 保持时间默认 **1 秒**，可选 0.1～60 秒。置信度默认 **15%**，可选 10%～95%。点击“保存设置”写入本机，新设置从下次检测生效。实际环境误报较多时先提高阈值再复核漏检。
+4. 启动时 **D0 自动输出关闭**。确认外接电路允许接收 3.3 V 逻辑信号后，点“启用自动输出”。任一病害框通过阈值就触发，即使同帧也有健康叶。只检测到健康叶或无目标均不续时。未检出不代表健康。
+5. 重复检出会重新计时，持续检出可能持续为高。仅停用时等待本次计时到期。“复位并停用”立即请求拉低。页面停止刷新超过 2 秒后 PC 停止续时，超过 5 秒释放视频连接。重新打开后需再次启用。断网或程序退出时，XIAO 按最后一次已接收的时长自动拉低。网页剩余时间根据应答估算，无法测量实际引脚电压。
 
-设置 2 秒，在 0.0 秒和 1.5 秒各检出一次，输出将连续保持至 3.5 秒。持续检出可能使输出一直为高。若保持时间小于两次有效检出的间隔，期间会短暂变低。[模拟页](timing.html)的连续检出间隔为 200 ms。真实设备应按实测推理间隔配置。本轮未实现板端接口，模拟页只验证交互和时序定义。
+## 固件与通信
 
-## 数据集检查
-
-输入为 `dataset.ndjson`，任务为目标检测，框格式为归一化的类别、中心坐标、宽、高。共 6,979 条记录、7,561 个框。下载后按文件内容 SHA-256 复核得到 **6,946 张不同的 JPEG**，合计 668,974,876 字节，全部可解码且尺寸符合清单。原始尺寸为 600×600 或 640×640。
-
-下表统计的是框数，保留原类别 ID。
-
-| ID | 原始标签 | train | val | test | 触发 D0 |
-| --- | --- | ---: | ---: | ---: | --- |
-| 0 | Maize Lethal Necrosis | 2,258 | 307 | 126 | 是 |
-| 1 | Maize Streak Virus | 2,120 | 204 | 112 | 是 |
-| 2 | Northern Leaf Blight | 529 | 4 | 305 | 是 |
-| 3 | Healthy | 485 | 0 | 0 | 否 |
-| 4 | Gray Leaf Spot | 544 | 0 | 0 | 是 |
-| 5 | Northern Leaf Spot | 317 | 239 | 11 | 是 |
-
-**训练前要解决的数据问题**
-
-- 原 train / val / test 各 5,899 / 654 / 426 条。33 张测试图片有框，同图的训练副本无框。按哈希合并这类记录并保留有框版本。另有 61 张完全无框，先隔离复核。剩余 6,885 张有框，包含 3 张健康和病害共存的图。
-- 健康和灰斑病在原验证、测试集中都缺失，无法评估健康误报和灰斑病召回。按文件名 `.rf.` 前缀初步归为 4,058 个有框来源组，再核查相似图及同株连拍。拟按组分层重划约 80/10/10，确保六类均覆盖。先冻结测试集，再做训练增强和验证集调阈值。
-- 部分样本框覆盖整片叶，另一些只标局部。类别 0、1 多为 640 方图，其余类别为 600 方图，需防范模型记住拍摄环境。首版限定为五种可见病害提示，不能由框面积推算严重程度。另采 XIAO 的健康叶、非玉米背景、病叶、逆光和运动模糊样本做独立验证。
-
-## 验证结果与下一阶段验收
-
-| 验证 | 结果与限制 |
-| --- | --- |
-| 视频 | 按现有固件的 HTTP chunked、multipart 和 Content-Length 格式，本机回放 100 帧全部解码，约 24.6 FPS。发送端限速 25 FPS，未经过真实 Wi-Fi |
-| CPU | Windows、i7-14700F、OpenCV 4.11、6 线程，随机初始化 YOLOv8n，固定输入 1×3×640×640，输出 1×10×8400。预热 5 次后测 100 次，预处理加前向中位 54.8 ms、P95 69.5 ms。未包含网络、后处理、网页显示或 GPIO 延迟，无精度结论 |
-| Web | Chrome 验证单次检出、续时、自动拉低、复位和越界输入。没有读取真实引脚 |
-| 跨平台 | 计划共用 Python、OpenCV CPU 和浏览器，不要求独显。本机已有 ONNX Runtime 导入崩溃，本轮用 OpenCV 读取 ONNX。Windows 已验证上述链路，macOS 待测。[OpenCV 安装包](https://pypi.org/project/opencv-python/4.11.0.86/#files)提供 Windows x64、macOS 13+ ARM64 和 x86-64 版本 |
-
-下一阶段先用已知结果验证 PC 到 D0 的闭环，测单次、重复、断联、复位和视频阻塞时的电平及持续时间。再用 [YOLOv8n](https://docs.ultralytics.com/models/yolov8/) 迁移训练并[导出 ONNX](https://docs.ultralytics.com/modes/export/)，核对导出前后检测框。分别在 Windows 和 Mac 上跑实机流，记录有效推理帧率、从拍摄到拉高的 P95 延迟、各类召回率、健康场景每分钟误触发数及漏检事件。通过实拍验证集选择置信度阈值，当前不承诺精度或实时帧率。
-
-## 本地复现
-
-以下命令在仓库根目录、独立 Python 环境内运行。macOS 可用 `python3`。图片、索引、复核清单和测速模型保存在 Git 忽略的 `corn_leaf/local/`，切换电脑需单独复制 `images/` 和 `index.ndjson`。
+本项目只烧录 [CornCamera](firmware/CornCamera/CornCamera.ino)。首次构建将同目录的 `Secrets.example.h` 复制为 `Secrets.h` 并设置独立热点密码，已有配置保留。选 XIAO_ESP32S3、OPI PSRAM、USB CDC On Boot，已用 Arduino ESP32 3.3.10 验证。在本目录执行，端口按实际设备替换。
 
 ```sh
-python -m pip install requests Pillow numpy opencv-python==4.11.0.86
-# 已有缓存时跳过此行。首次下载时替换为实际路径。
-python corn_leaf/cache.py "/path/to/dataset.ndjson"
-python corn_leaf/audit.py
-python corn_leaf/probe.py
+arduino-cli board list
+arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3:PSRAM=opi,CDCOnBoot=default firmware/CornCamera
+arduino-cli upload -p COM4 --fqbn esp32:esp32:XIAO_ESP32S3:PSRAM=opi,CDCOnBoot=default firmware/CornCamera
 ```
 
-原签名链接标注到期时间为 2027-01-05 06:00 UTC。缓存脚本支持断点续传，索引不保存签名 URL。`audit.py` 离线核对校验和并生成 `local/review.json`，其中 ID 对应 `local/images/<id>.jpg`。如用现有独立相机固件实测，连接 `XIAO-Camera` 后先访问 `http://192.168.4.1/api/stream/start`，再运行 `python corn_leaf/probe.py --camera`。不要同时用浏览器占用视频流。
+- SoftAP 信道 6，`GET http://192.168.4.1:81/stream` 直接开流。MJPEG 640×480，质量参数 30，PSRAM 双缓冲，25 FPS 上限。沿用摄像头方向。每帧加 `X-Session` 和 `X-Frame`。PC 只推理最新帧，不积压。
+- `POST http://192.168.4.1/api/output` 使用空请求体和 `X-Corn-Output: 会话号,帧号,毫秒数`。同一会话内只接受递增且最近 800 ms 内的有效帧，时长 100～60000 ms、步进 100 ms。复位用当前会话号和两个零。GET 同一路径只返回最近接受的帧号与剩余毫秒数。接口仅用于私有热点，不应转发到公网。
+- [D0 对应 GPIO1](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/)，固件初始化为低。引脚只提供逻辑信号。外设驱动与电源需另行设计。不要将模型结果直接当作病原诊断依据。
 
-仅复现模型结构测速时需额外安装导出工具。下列命令不会训练，生成的 `untrained-probe.onnx` 不能用于识别或触发 GPIO。
+## 训练与评估
+
+本机为 RTX 5070 12 GB，使用独立 Conda 环境 `corn-leaf`、Python 3.11、PyTorch 2.8.0+cu128、Ultralytics 8.3.230。下列步骤在源码目录执行。Windows 需要支持相应 CUDA 运行时的驱动。一般运行 PC 端可跳过。
 
 ```sh
-python -m pip install ultralytics==8.3.230 onnx==1.17.0
-python corn_leaf/export_probe.py
-python corn_leaf/probe.py --benchmark
+conda create -n corn-leaf python=3.11 pip
+conda activate corn-leaf
+python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu128
+python -m pip install -r requirements.txt ultralytics==8.3.230 onnx==1.17.0 requests Pillow
+python cache.py "/path/to/dataset.ndjson"
+python audit.py
+python prepare.py
+python train.py
+# 将路径换为这次训练实际输出的最佳模型路径
+python evaluate.py local/runs/corn/weights/best.onnx
+python package_pc.py
 ```
+
+已有 `local/index.ndjson` 与 `local/images/` 可跳过缓存。原图片签名链接到期时间为 2027-01-05 06:00 UTC。训练前将官方 [yolov8n.pt](https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n.pt) 和用于 AMP 自检的 [yolo11n.pt](https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n.pt) 放入 `local/`。执行 evaluate.py 会替换本机部署模型和校验配置，切换后重启程序。每次训练会新建输出目录。本次采用 `local/runs/corn2/weights/best.pt`，16 轮基线位于 `corn/`。
+
+原清单 6,979 条，7,561 个框。内容去重后 6,946 张，其中 33 张有框测试图另有无框训练副本，61 张完全无框。保留 6,885 张有框图。原验证和测试缺少健康、灰斑病。按文件名来源及感知哈希距离分为 4,057 组，每组固定随机选一张，再按组的主要类别分层。训练、验证、测试分别 3,247、405、405 张。来源分组不能保证不同拍摄日期、地块或植株完全独立。
+
+| 训练配置 | 相同 640 输入下验证 mAP50 | 验证 mAP50–95 |
+| --- | ---: | ---: |
+| 512，16 轮 | 62.45% | 27.46% |
+| 640，32 轮，部署版本 | 69.53% | 49.14% |
+
+部署版本在 405 张测试图上的检测框 mAP50 为 **69.35%**，mAP50–95 为 **46.51%**。下表是各类检测框 AP50。
+
+| ID | 原标签 | AP50 | 触发 D0 |
+|---|---|---:|---|
+| 0 | Maize Lethal Necrosis | 61.55% | 是 |
+| 1 | Maize Streak Virus | 91.69% | 是 |
+| 2 | Northern Leaf Blight | 36.69% | 是 |
+| 3 | Healthy | 89.50% | 否 |
+| 4 | Gray Leaf Spot | 82.84% | 是 |
+| 5 | Northern Leaf Spot | 53.81% | 是 |
+
+另用 OpenCV 跑完整验证集，以健康误触发数、病叶漏检数依次最小为准，同分取较高阈值，得到 15%。测试集中 359 张含病害的图片均产生至少一个病害预测，46 张仅健康图有 1 张误触发。此项只看是否触发，不检查病种是否正确或框位置是否准确。数据缺少大量真实背景、空场和非玉米样本，且不同类别的拍摄来源有差异。现场误报和漏检仍需用 XIAO 实拍数据验证，尤其留意大斑病。
+
+## 验证记录
+
+- Windows 实机接收 100 帧约 23.5 FPS。i7-14700F 使用 OpenCV CPU，网页一次采样显示约 17.4 次推理/秒。机型、画面和无线环境会影响速度。
+- 板端接受 300 ms 请求，拒绝重复帧，自动计时和复位后均报告剩余 0 ms。未用示波器测量，也未用实物病叶验证整个触发过程。
+- `python test_detection.py` 运行离线回归测试。源码有缓存时使用 `python app.py --demo --port 8766` 验证样本识别，强制禁止输出。[计时模拟页](timing.html) 可独立演示重复触发。视频空闲时使用 `python probe.py --camera` 测接收帧率。
