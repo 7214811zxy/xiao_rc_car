@@ -1,0 +1,5 @@
+* text=auto
+*.SLDPRT binary
+*.STL binary
+*.stl binary
+*.STEP binary

@@ -1,0 +1,123 @@
+{
+  "name": "XIAO Remote Car Controller",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2026-12-10 00:16:57",
+  "updated_at": "2026-12-10 00:16:57",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "1S battery, camera, steering servo and brushed motor controller",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "4990cf795c171a8c",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "b73e53b4850036d6": {
+        "uuid": "b73e53b4850036d6",
+        "title": "Board2",
+        "zIndex": 11
+      }
+    },
+    "schematics": {
+      "7d6cfd1d08668611": {
+        "uuid": "7d6cfd1d08668611",
+        "name": "Schematic3",
+        "board": "b73e53b4850036d6",
+        "source": "",
+        "version": "1797072381338",
+        "updateTime": 1797072381338
+      }
+    },
+    "sheets": {
+      "3573580cdc6355a6": {
+        "uuid": "3573580cdc6355a6",
+        "title": "P1",
+        "schematic_uuid": "7d6cfd1d08668611",
+        "zIndex": 1,
+        "source": "",
+        "version": "1797072002571",
+        "updateTime": 1797072002571
+      },
+      "4f29a60cc321ef79": {
+        "uuid": "4f29a60cc321ef79",
+        "title": "P2",
+        "schematic_uuid": "7d6cfd1d08668611",
+        "zIndex": 2,
+        "source": "",
+        "version": "1797060538912",
+        "updateTime": 1797060538912
+      },
+      "74ef02d83c46d98e": {
+        "uuid": "74ef02d83c46d98e",
+        "title": "P3",
+        "schematic_uuid": "7d6cfd1d08668611",
+        "zIndex": 3,
+        "source": "",
+        "version": "1797060599495",
+        "updateTime": 1797060599495
+      },
+      "cc56c1dfbf55cb10": {
+        "uuid": "cc56c1dfbf55cb10",
+        "title": "P4",
+        "schematic_uuid": "7d6cfd1d08668611",
+        "zIndex": 4,
+        "source": "",
+        "version": "1797072381338",
+        "updateTime": 1797072381338
+      }
+    },
+    "pcbs": {
+      "abbdf22a2adb7c2d": {
+        "uuid": "abbdf22a2adb7c2d",
+        "title": "PCB3",
+        "board": "b73e53b4850036d6",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1797074763386",
+        "updateTime": 1797074763386
+      }
+    },
+    "panels": {
+      "94555b0f52ffc9ae": {
+        "uuid": "94555b0f52ffc9ae",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "4990cf795c171a8c",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}

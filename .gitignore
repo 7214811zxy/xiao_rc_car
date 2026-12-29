@@ -1,0 +1,26 @@
+Secrets.h
+.env
+.env.*
+!.env.example
+/docs/local/
+
+build/
+/tmp/
+/output/
+/.playwright-cli/
+__pycache__/
+*.py[cod]
+*.log
+*.pdb
+*.elf
+*.bin
+*.map
+/drive-check
+/drive-check.exe
+.DS_Store
+Thumbs.db
+
+# SolidWorks lock files and EDA auto-backups
+~$*
+*.swar
+*_backup/
