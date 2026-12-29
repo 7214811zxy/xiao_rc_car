@@ -7,6 +7,7 @@ Secrets.h
 build/
 /tmp/
 /output/
+/corn_leaf/local/
 /.playwright-cli/
 __pycache__/
 *.py[cod]

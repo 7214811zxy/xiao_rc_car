@@ -1,3 +1,9 @@
+# 玉米叶病害检测 · corn_leave_detect
+
+本分支的独立项目位于 [corn_leaf](corn_leaf/README.md)。XIAO 负责视频回传和 D0 输出，Windows 或 macOS 上的 PC 负责识别和网页设置。当前处于可行性验证阶段。可下载并用浏览器打开 [D0 保持时间模拟页](corn_leaf/timing.html)。
+
+---
+
 # ASTRA · XIAO ESP32-S3 Sense 遥控车
 
 用手机连接小车的 Wi-Fi 热点，在浏览器里看实时画面、控制转向和前进倒车。车端使用 XIAO ESP32-S3 Sense、base1-F1 控制板、SG90 舵机和 N20 减速电机。
