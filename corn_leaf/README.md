@@ -32,6 +32,8 @@ arduino-cli upload -p COM4 --fqbn esp32:esp32:XIAO_ESP32S3:PSRAM=opi,CDCOnBoot=d
 
 ## 训练与评估
 
+数据集来源为 [Ultralytics 上的玉米叶病害数据集](https://platform.ultralytics.com/robin-quail/datasets/dataset)。训练前从该页面导出最新的 `dataset.ndjson`，将下方缓存命令的示例路径替换为本地文件路径。仓库只记录数据集主页，图片、含临时签名链接的清单、模型权重和应用压缩包均保留在本地。
+
 本机为 RTX 5070 12 GB，使用独立 Conda 环境 `corn-leaf`、Python 3.11、PyTorch 2.8.0+cu128、Ultralytics 8.3.230。下列步骤在源码目录执行。Windows 需要支持相应 CUDA 运行时的驱动。一般运行 PC 端可跳过。
 
 ```sh

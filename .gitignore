@@ -8,6 +8,11 @@ build/
 /tmp/
 /output/
 /corn_leaf/local/
+/dataset.ndjson
+/corn_leaf/**/*.ndjson
+/corn_leaf/**/*.onnx
+/corn_leaf/**/*.pt
+/corn_leaf/**/*.zip
 /.playwright-cli/
 __pycache__/
 *.py[cod]
