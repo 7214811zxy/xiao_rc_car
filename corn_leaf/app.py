@@ -30,8 +30,10 @@ def settings_ok(hold, threshold):
 
 class Camera:
     def __init__(self, demo=False):
-        meta = json.loads((LOCAL / "corn.json").read_text())
-        model = LOCAL / "corn.onnx"
+        LOCAL.mkdir(exist_ok=True)
+        weights = LOCAL if (LOCAL / "corn.onnx").exists() else ROOT / "models"
+        meta = json.loads((weights / "corn.json").read_text())
+        model = weights / "corn.onnx"
         if hashlib.sha256(model.read_bytes()).hexdigest() != meta["sha256"]:
             raise ValueError("模型和配置不匹配")
         self.detector = Detector(model)

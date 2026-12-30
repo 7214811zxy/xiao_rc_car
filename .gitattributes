@@ -1,6 +1,8 @@
 * text=auto
 *.command text eol=lf
 *.cmd text eol=crlf
+*.onnx binary
+*.pt binary
 *.SLDPRT binary
 *.STL binary
 *.stl binary

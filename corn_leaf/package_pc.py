@@ -6,8 +6,10 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parent
 local = root / "local"
-manifest = json.loads((local / "corn.json").read_text())
-if hashlib.sha256((local / "corn.onnx").read_bytes()).hexdigest() != manifest["sha256"]:
+local.mkdir(exist_ok=True)
+weights = local if (local / "corn.onnx").exists() else root / "models"
+manifest = json.loads((weights / "corn.json").read_text())
+if hashlib.sha256((weights / "corn.onnx").read_bytes()).hexdigest() != manifest["sha256"]:
     raise ValueError("Model checksum mismatch")
 files = ["app.py", "detector.py", "device.py", "probe.py", "index.html",
          "requirements.txt", "README.md", "start.cmd", "start.command",
@@ -15,7 +17,8 @@ files = ["app.py", "detector.py", "device.py", "probe.py", "index.html",
 output = local / "CornLeaf-PC.zip"
 with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
     for name in files:
-        data = (root / name).read_bytes()
+        source = weights / Path(name).name if name.startswith("local/") else root / name
+        data = source.read_bytes()
         if name.endswith(".cmd"):
             data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
         if name.endswith(".command"):

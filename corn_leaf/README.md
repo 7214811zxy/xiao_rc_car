@@ -8,7 +8,7 @@ XIAO ESP32-S3 Sense 建立热点、发送 VGA 视频并控制 D0。PC 上的 Pyt
 
 **换电脑**　将 `local/CornLeaf-PC.zip` 复制到目标机，完整解压。安装 64 位 Python 3.11 或 3.12，第一次启动时保留互联网连接以安装依赖。Windows 双击 `start.cmd`，macOS 13+ 在解压后的 CornLeaf 文件夹打开终端，运行 `sh start.command`。后续使用相同命令。Mac 的 Intel 和 Apple Silicon 版本已验证 Python 3.11 依赖可解析，尚未在 Mac 真机运行。
 
-**源码运行**　模型、训练结果、设置和数据都位于 Git 忽略的 `local/`。仅克隆源码时，请从 PC 包复制 `local/corn.onnx` 与 `local/corn.json`，或按下文重新训练。模型与阈值配置使用 SHA-256 配对。便携包只含 PC 端文件及推理模型，不含照片、热点密码、固件或训练工具。
+**源码运行**　克隆本分支后即可使用 [corn.onnx](models/corn.onnx) 和 [corn.json](models/corn.json) 进行推理，无需下载数据集或重新训练。[best.pt](models/best.pt) 是同一轮训练的最佳权重，可用于微调或重新导出。启动和打包时，若存在 `local/corn.onnx`，优先使用它和配套的 `local/corn.json`，否则使用 `models/` 中的版本。程序会核对 SHA-256。便携包只含 PC 端文件及推理模型，不含训练权重、照片或热点密码。
 
 1. 接通已烧录的 XIAO，PC 连接 `XIAO-Camera` 并保留无互联网连接。热点密码沿用本机相机配置。只允许一台设备加入，不要另开视频流。
 2. 打开网页，确认显示“已连接”、帧号更新。让叶片占画面较大区域，尽量避免强反光。画面中的框随对应帧一起显示，页面标明置信度和计算时间。
@@ -32,7 +32,7 @@ arduino-cli upload -p COM4 --fqbn esp32:esp32:XIAO_ESP32S3:PSRAM=opi,CDCOnBoot=d
 
 ## 训练与评估
 
-数据集来源为 [Ultralytics 上的玉米叶病害数据集](https://platform.ultralytics.com/robin-quail/datasets/dataset)。训练前从该页面导出最新的 `dataset.ndjson`，将下方缓存命令的示例路径替换为本地文件路径。仓库只记录数据集主页，图片、含临时签名链接的清单、模型权重和应用压缩包均保留在本地。
+数据集来源为 [Ultralytics 上的玉米叶病害数据集](https://platform.ultralytics.com/robin-quail/datasets/dataset)。训练前从该页面导出最新的 `dataset.ndjson`，将下方缓存命令的示例路径替换为本地文件路径。仓库只记录数据集主页，图片、含临时签名链接的清单和应用压缩包均保留在本地。
 
 本机为 RTX 5070 12 GB，使用独立 Conda 环境 `corn-leaf`、Python 3.11、PyTorch 2.8.0+cu128、Ultralytics 8.3.230。下列步骤在源码目录执行。Windows 需要支持相应 CUDA 运行时的驱动。一般运行 PC 端可跳过。
 
